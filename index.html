@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>8F7R_modular - FeschLab3D Macro</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #8c8c8c; color: #f0ece5; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 10px 18px; display: flex; align-items: baseline; gap: 10px;
+    background: rgba(20,18,16,.85); border-bottom: 1px solid rgba(0,0,0,.25); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  header .appli { color: #d98a52; font-weight: 800; }
+  header { flex-wrap: wrap; row-gap: 6px; }
+  header .accueil { align-self: center; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 9px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; color: #f0ece5; font-size: 13px; font-weight: 700; text-decoration: none; }
+  header .accueil:hover { background: rgba(255,255,255,.12); }
+  header .accueil svg { width: 15px; height: 15px; flex: 0 0 auto; }
+  header .accueil .fleche { opacity: .7; }
+  @media (max-width: 560px) { header .accueil .fleche { display: none; } header .accueil { padding: 4px 8px; } }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #stage canvas { display: block; }
+  #panel { position: absolute; top: 12px; right: 12px; width: 260px;
+    max-height: calc(100% - 24px); display: flex; flex-direction: column;
+    background: rgba(20,18,16,.88); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 10px 12px; }
+  .sec { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: #cfc7bb; margin: 4px 0 6px; }
+  #reps { display: flex; flex-direction: column; gap: 6px; }
+  .repbtn { text-align: left; background: rgba(255,255,255,.10); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 7px 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  .repbtn:hover { background: rgba(255,255,255,.18); }
+  .repbtn.on { background: #c46f3d; border-color: #d98a52; color: #fff; }
+  #chainsWrap { margin-top: 10px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .fam { margin-top: 8px; }
+  .famhead { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    font-weight: 700; color: #e6ded2; padding: 3px 0; cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,.10); }
+  .famhead .cnt { color: #8a93a0; font-weight: 500; }
+  label.chain { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    padding: 2px 0 2px 6px; cursor: pointer; color: #d8d2c8; }
+  /* La pastille de couleur d'un type d'interaction — la MÊME que celle du bâtonnet
+     dans le modèle, prise dans `SPEC.interaction_style`. Sans elle, six cases de
+     libellés ne disent pas lequel est le trait bleu qu'on voit à l'écran. */
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+    border: 1px solid rgba(255,255,255,.25); flex: none; }
+  .interhint { font-size: 11px; line-height: 1.35; color: #9aa3b0;
+    padding: 0 0 4px 6px; }
+  #panel input { accent-color: #d98a52; }
+  #allbtns { display: flex; gap: 6px; margin-top: 8px; }
+  #allbtns button { flex: 1; background: rgba(255,255,255,.10); color: #e6ded2;
+    border: 1px solid rgba(255,255,255,.18); border-radius: 7px; padding: 5px;
+    font-size: 12px; cursor: pointer; }
+  #stage .replier { position: absolute; top: 6px; right: 8px; z-index: 1;
+    background: rgba(255,255,255,.10); color: #e6ded2; border: 1px solid rgba(255,255,255,.18);
+    border-radius: 7px; padding: 2px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  #stage .replier:hover { background: rgba(255,255,255,.18); }
+  #stage > .replie { width: auto; min-width: 0; padding: 0; border: none; background: none; }
+  #stage > .replie > :not(.replier) { display: none; }
+  #stage > .replie > .replier { position: static; padding: 7px 12px; font-size: 13px;
+    background: rgba(20,18,16,.88); border-color: rgba(255,255,255,.22); border-radius: 10px; }
+  #controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 9px 18px; background: rgba(20,18,16,.9); border-top: 1px solid rgba(0,0,0,.25); }
+  #controls .grp { display: flex; align-items: center; gap: 8px; }
+  #controls label { font-size: 13px; color: #e6ded2; }
+  #controls input[type=range] { width: 120px; accent-color: #d98a52; }
+  #controls button { background: rgba(255,255,255,.12); color: #f0ece5;
+    border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 600; cursor: pointer; }
+  #controls button:hover { background: rgba(255,255,255,.2); }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #efe8dd; font-size: 15px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./three/three.module.js",
+  "three/addons/": "./three/addons/"
+}}
+</script>
+</head>
+<body>
+<header><a class="accueil" href="https://feschlab3d.com/" title="Retour à l’accueil de FeschLab3D" aria-label="Retour à l’accueil de FeschLab3D"><span class="fleche" aria-hidden="true">←</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.6l5.2 1.9v4.2c0 3.3-2.2 5.8-5.2 6.8-3-1-5.2-3.5-5.2-6.8V3.5z"/><path d="M8 5.1l2 1.15v2.3L8 9.7l-2-1.15v-2.3z"/></svg></a><h1>8F7R_modular</h1><span class="appli">FeschLab3D Macro</span></header>
+<div id="stage">
+  <div id="panel">
+    <div class="sec">Représentation</div>
+    <div id="reps"></div>
+    <!-- AVANT les chaînes, et ce n'est pas un détail de goût : `#chainsWrap` porte
+         `overflow-y: auto` dans une colonne flex, donc toute section placée APRÈS lui se
+         fait écraser quand la liste des chaînes est longue. Les interactions sont en
+         outre globales comme les représentations, pas propres à une chaîne. -->
+    <div class="sec" id="interSec" hidden style="margin-top:12px;">Interactions</div>
+    <div id="interactions"></div>
+    <div class="sec" id="chargesSec" hidden style="margin-top:12px;">Étiquettes</div>
+    <div id="chargesIci"></div>
+    <div class="sec" style="margin-top:12px;">Chaînes</div>
+    <div id="allbtns">
+      <button id="showAll">Tout afficher</button>
+      <button id="hideAll">Tout masquer</button>
+    </div>
+    <div id="chainsWrap"></div>
+    <button type="button" class="replier" aria-expanded="true" title="Replier le panneau">Replier ▴</button>
+  </div>
+  <div id="loading">Chargement du modèle…</div>
+</div>
+<script>
+// Le panneau se replie (`_BOUTON_REPLIER`, github_publish_web.py) : au clic, et à l'ouverture
+// quand, ouvert, il passerait le milieu de la scène, où le modèle est cadré (un téléphone). La
+// règle suit le contenu qui arrive — les calques s'écrivent au chargement du modèle, et leurs
+// libellés élargissent un panneau sans largeur fixe — tant que personne n'a touché au panneau.
+(function () {
+  var bouton = document.querySelector('#stage .replier');
+  var panneau = bouton.parentElement;
+  function poser(replie) {
+    var texte = replie ? '☰ Calques' : 'Replier ▴';
+    panneau.classList.toggle('replie', replie);
+    bouton.setAttribute('aria-expanded', replie ? 'false' : 'true');
+    bouton.title = replie ? 'Déplier le panneau' : 'Replier le panneau';
+    // Le texte ne se réécrit que s'il change : réécrit, il serait un changement du contenu
+    // observé ci-dessous, qui relancerait la règle sans fin.
+    if (bouton.textContent !== texte) bouton.textContent = texte;
+  }
+  function regle() {
+    panneau.classList.remove('replie');            // la place qu'il prendrait, OUVERT
+    var scene = panneau.parentElement.getBoundingClientRect();
+    poser(panneau.getBoundingClientRect().left < scene.left + scene.width / 2);
+  }
+  var suivi = new MutationObserver(regle);
+  function lacher() { suivi.disconnect(); }
+  panneau.addEventListener('pointerdown', lacher);
+  panneau.addEventListener('keydown', lacher);
+  bouton.addEventListener('click', function () {
+    lacher(); poser(!panneau.classList.contains('replie'));
+  });
+  regle();
+  suivi.observe(panneau, { childList: true, subtree: true });
+})();
+</script>
+<div id="controls">
+  <div class="grp"><input type="checkbox" id="rot" checked>
+    <label for="rot">Autorotation</label></div>
+  <div class="grp"><label for="speed">Vitesse</label>
+    <input type="range" id="speed" min="0" max="60" value="15"></div>
+  <div class="grp"><label for="opacity">Opacité surfaces</label>
+    <input type="range" id="opacity" min="10" max="100" value="100"></div>
+  <div class="grp"><button id="reset">Recadrer la vue</button></div>
+</div>
+<script>
+(function () {
+  var seen = [];
+  function show(kind, msg) {
+    if (seen.indexOf(kind + msg) >= 0) return;
+    seen.push(kind + msg);
+    var el = document.getElementById('loading');
+    if (!el) return;
+    // Du TEXTE, jamais du HTML : un message peut porter ce que le modèle a écrit (l'adresse
+    // d'une texture), et du balisage posé là irait chercher ce qu'il nomme.
+    var titre = document.createElement('b');
+    titre.textContent = 'Erreur détectée';
+    el.style.flexDirection = 'column';
+    el.replaceChildren(titre);
+    seen.forEach(function (m) {
+      var ligne = document.createElement('div'); ligne.textContent = m; el.appendChild(ligne);
+    });
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && (e.target.src || e.target.href))
+      show('ressource ✗ ', (e.target.src || e.target.href));
+    else if (e && e.message)
+      show('JS ✗ ', e.message + (e.filename ? ' @ ' + e.filename.replace(/^.*\//, '') + ':' + e.lineno : ''));
+    else show('événement ✗ ', (e && e.type) || 'inconnu');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason; show('promesse ✗ ', (r && (r.message || r.stack)) || String(r));
+  });
+})();
+</script>
+<script type="application/json" id="donnees">{"modele": "model.glb", "spec": {"chains": [{"key": "lipid~M", "family": "lipid", "chain": "M", "label": "M · cholestérol (CLR)", "label_en": "M · cholesterol (CLR)", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "lipid~R", "family": "lipid", "chain": "R", "label": "R · cholestérol (CLR)", "label_en": "R · cholesterol (CLR)", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~A", "family": "protein", "chain": "A", "label": "A · Guanine nucleotide-binding protein G(i) subunit alpha-1", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~B", "family": "protein", "chain": "B", "label": "B · Guanine nucleotide-binding protein G(I)/G(S)/G(T) subunit beta-1", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~C", "family": "protein", "chain": "C", "label": "C · Guanine nucleotide-binding protein G(I)/G(S)/G(O) subunit gamma-2", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~E", "family": "protein", "chain": "E", "label": "E · scFv16", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~F", "family": "protein", "chain": "F", "label": "F · Guanine nucleotide-binding protein G(i) subunit alpha-1", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~M", "family": "protein", "chain": "M", "label": "M · Mu-type opioid receptor", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~P", "family": "protein", "chain": "P", "label": "P · endomorphin", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~Q", "family": "protein", "chain": "Q", "label": "Q · endomorphin", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}, {"key": "protein~R", "family": "protein", "chain": "R", "label": "R · Mu-type opioid receptor", "esp_scale_kt": 19.08782504786501, "esp_min_kt": -411.4159835059836, "esp_max_kt": 230.2384264041998}], "reps": ["cartoon", "bs", "surf", "esp"], "charges": {"protein~P": [[137.305, 126.352, 123.653, 1, 0.43]], "protein~C": [[133.864, 80.276, 42.35, 1, 0.43], [131.753, 84.747, 48.255, 1, 0.43], [133.69, 84.212, 41.295, -1, 0.43], [142.148, 82.29, 38.862, 1, 0.43], [142.451, 94.55, 47.694, -1, 0.43], [140.057, 101.082, 34.622, -1, 0.43], [148.409, 98.036, 42.789, 1, 0.43], [152.802, 105.728, 36.256, 1, 0.43], [144.055, 112.992, 35.264, 1, 0.43], [140.667, 114.781, 42.825, -1, 0.43], [145.463, 128.265, 49.758, -1, 0.43], [138.369, 134.438, 50.352, 1, 0.43], [132.78, 127.155, 50.235, -1, 0.43], [138.597, 123.183, 58.501, -1, 0.43], [130.431, 133.55, 59.436, -1, 0.43], [124.198, 134.789, 70.75, 1, 0.43], [133.076, 134.577, 80.433, -1, 0.43], [121.551, 130.13, 79.903, 1, 0.43]], "protein~A": [[106.94, 128.357, 70.26, -1, 0.43], [114.879, 131.479, 73.402, -1, 0.43], [111.087, 128.985, 83.957, 1, 0.43], [109.693, 123.102, 85.527, -1, 0.43], [109.789, 115.696, 75.681, 1, 0.43], [119.507, 123.821, 85.429, 1, 0.43], [119.083, 119.48, 83.539, -1, 0.43], [110.397, 114.192, 89.478, 1, 0.43], [118.394, 117.26, 92.054, 1, 0.43], [111.613, 108.603, 91.032, -1, 0.43], [115.106, 107.605, 84.46, -1, 0.43], [119.737, 111.505, 94.174, -1, 0.43], [112.478, 103.16, 89.339, 1, 0.43], [116.044, 102.926, 94.373, 1, 0.43], [117.319, 98.874, 89.995, -1, 0.43], [126.637, 99.033, 87.627, 1, 0.43], [127.709, 70.074, 75.113, -1, 0.43], [128.641, 81.752, 79.725, 1, 0.43], [116.475, 73.222, 84.67, 1, 0.43], [115.059, 83.355, 83.816, 1, 0.43], [119.659, 94.681, 83.328, -1, 0.43], [120.83, 86.581, 104.986, 1, 0.43], [115.733, 97.23, 101.814, -1, 0.43], [121.356, 98.299, 85.527, 1, 0.43], [123.075, 82.853, 80.039, -1, 0.43], [131.089, 78.401, 64.871, 1, 0.43], [139.709, 87.323, 71.026, -1, 0.43], [138.516, 85.287, 77.76, 1, 0.43], [144.885, 91.604, 72.621, 1, 0.43], [141.281, 95.444, 69.362, 1, 0.43], [138.371, 101.008, 84.44, -1, 0.43], [133.099, 71.671, 82.489, -1, 0.43], [135.392, 59.731, 81.78, -1, 0.43], [134.45, 75.477, 71.119, -1, 0.43], [140.401, 72.536, 67.297, -1, 0.43], [134.458, 63.92, 68.248, -1, 0.43], [143.775, 67.103, 66.339, -1, 0.43], [131.17, 68.42, 77.388, 1, 0.43], [139.058, 77.521, 75.212, -1, 0.43], [144.935, 77.605, 74.753, 1, 0.43], [146.821, 81.472, 82.206, -1, 0.43], [143.719, 98.464, 79.766, 1, 0.43], [139.073, 98.146, 91.927, -1, 0.43], [125.124, 71.444, 84.521, 1, 0.43], [126.957, 70.227, 97.26, 1, 0.43], [123.696, 64.872, 91.416, -1, 0.43], [129.716, 60.251, 96.801, -1, 0.43], [125.312, 58.655, 90.567, -1, 0.43], [132.142, 63.597, 82.954, 1, 0.43], [129.406, 54.257, 93.199, 1, 0.43], [128.513, 54.986, 85.769, 1, 0.43], [153.688, 69.239, 84.625, -1, 0.43], [134.546, 64.717, 102.95, -1, 0.43], [144.902, 66.217, 98.264, -1, 0.43], [140.567, 78.927, 96.96, -1, 0.43], [149.48, 76.519, 90.891, -1, 0.43], [150.596, 84.745, 83.763, 1, 0.43], [146.139, 96.225, 92.401, 1, 0.43], [148.254, 81.567, 95.159, 1, 0.43], [148.653, 93.005, 96.363, -1, 0.43], [141.771, 89.844, 88.04, 1, 0.43], [140.69, 88.228, 99.448, -1, 0.43], [115.383, 76.749, 94.163, -1, 0.43], [124.824, 77.389, 104.026, 1, 0.43], [127.084, 83.9, 102.977, -1, 0.43], [132.661, 87.866, 102.169, -1, 0.43], [140.123, 93.512, 96.517, 1, 0.43], [140.104, 98.05, 95.82, 1, 0.43], [132.974, 103.828, 97.749, -1, 0.43], [144.306, 99.815, 102.055, -1, 0.43]], "protein~R": [[142.188, 126.399, 91.227, 1, 0.43], [138.108, 121.486, 88.42, 1, 0.43], [136.589, 114.042, 89.788, 1, 0.43], [139.926, 119.275, 112.335, -1, 0.43], [126.335, 142.081, 121.628, 1, 0.43], [137.829, 129.124, 121.889, -1, 0.43], [131.104, 108.625, 105.376, -1, 0.43], [138.749, 107.962, 108.329, 1, 0.43], [117.506, 98.907, 106.102, 1, 0.43], [118.946, 102.076, 101.214, -1, 0.43], [131.88, 105.75, 103.874, 1, 0.43], [116.677, 115.39, 98.852, 1, 0.43], [126.756, 118.618, 96.352, 1, 0.43], [129.415, 141.48, 135.655, 1, 0.43], [135.389, 137.592, 135.061, 1, 0.43], [137.104, 138.442, 133.036, -1, 0.43], [131.721, 130.399, 135.522, -1, 0.43], [133.389, 127.196, 135.583, 1, 0.43], [131.588, 90.766, 108.29, 1, 0.43], [139.213, 91.546, 117.488, 1, 0.43], [137.106, 83.115, 100.888, 1, 0.43], [155.606, 85.175, 106.588, 1, 0.43], [150.833, 93.879, 101.669, -1, 0.43], [143.015, 87.434, 99.491, 1, 0.43], [146.594, 86.461, 108.554, -1, 0.43], [150.724, 97.164, 104.832, 1, 0.43], [151.21, 90.362, 112.784, 1, 0.43], [145.984, 100.028, 104.114, 1, 0.43], [152.143, 99.645, 112.295, 1, 0.43], [140.803, 128.495, 135.933, 1, 0.43], [147.087, 133.507, 138.764, -1, 0.43], [140.734, 109.975, 102.455, -1, 0.43], [147.595, 103.876, 102.834, -1, 0.43], [149.315, 105.758, 104.468, 1, 0.43], [143.313, 103.498, 94.452, 1, 0.43], [152.348, 103.709, 95.107, 1, 0.43], [146.567, 108.73, 90.09, -1, 0.43]], "protein~B": [[143.764, 74.917, 53.715, 1, 0.43], [145.443, 80.704, 39.744, -1, 0.43], [154.386, 82.901, 50.117, -1, 0.43], [146.435, 86.063, 51.703, 1, 0.43], [156.848, 93.875, 51.726, 1, 0.43], [155.935, 91.144, 42.559, -1, 0.43], [146.013, 96.118, 48.622, 1, 0.43], [161.043, 96.79, 45.694, 1, 0.43], [155.296, 109.126, 39.927, -1, 0.43], [151.017, 128.983, 55.186, -1, 0.43], [149.592, 127.231, 72.753, 1, 0.43], [134.986, 131.108, 75.309, 1, 0.43], [135.49, 130.579, 70.602, 1, 0.43], [126.154, 129.047, 74.125, 1, 0.43], [129.694, 121.675, 85.228, 1, 0.43], [133.985, 101.568, 81.307, 1, 0.43], [119.01, 120.81, 63.9, -1, 0.43], [118.519, 126.359, 70.543, 1, 0.43], [122.005, 108.125, 81.876, -1, 0.43], [115.03, 107.155, 81.214, 1, 0.43], [118.33, 124.107, 72.147, -1, 0.43], [121.173, 117.379, 80.828, 1, 0.43], [109.42, 97.554, 73.184, 1, 0.43], [119.675, 95.725, 72.417, -1, 0.43], [112.439, 115.907, 64.372, 1, 0.43], [95.243, 114.513, 65.343, 1, 0.43], [100.461, 106.195, 69.78, -1, 0.43], [103.924, 106.051, 66.298, 1, 0.43], [107.117, 98.714, 59.194, 1, 0.43], [112.338, 96.087, 70.751, -1, 0.43], [129.801, 106.871, 63.832, 1, 0.43], [116.246, 107.432, 51.455, -1, 0.43], [113.595, 110.361, 56.321, -1, 0.43], [126.241, 88.097, 62.455, -1, 0.43], [112.831, 97.212, 52.23, -1, 0.43], [106.553, 100.853, 53.377, -1, 0.43], [135.152, 92.208, 67.621, -1, 0.43], [130.114, 109.001, 45.782, -1, 0.43], [129.681, 107.456, 41.533, 1, 0.43], [140.678, 90.432, 57.86, -1, 0.43], [138.107, 90.566, 53.331, 1, 0.43], [129.141, 99.166, 43.537, -1, 0.43], [121.831, 102.609, 42.007, 1, 0.43], [130.244, 93.244, 41.33, -1, 0.43], [132.784, 97.419, 41.421, 1, 0.43], [154.187, 98.466, 63.206, -1, 0.43], [143.038, 95.442, 67.756, -1, 0.43], [143.006, 97.827, 69.408, -1, 0.43], [150.24, 99.735, 64.147, -1, 0.43], [151.148, 100.932, 61.004, 1, 0.43], [144.65, 108.815, 46.225, -1, 0.43], [141.545, 111.971, 43.444, 1, 0.43], [144.317, 98.649, 44.646, -1, 0.43], [150.741, 103.971, 56.532, -1, 0.43], [160.356, 109.29, 68.952, -1, 0.43], [130.609, 123.492, 54.83, 1, 0.43], [147.958, 124.104, 55.582, 1, 0.43], [143.332, 102.937, 73.686, -1, 0.43], [148.416, 110.041, 75.038, -1, 0.43], [148.889, 120.67, 58.244, -1, 0.43], [155.441, 121.43, 55.486, 1, 0.43], [153.016, 120.675, 61.826, -1, 0.43], [152.048, 115.169, 71.257, 1, 0.43], [136.647, 114.502, 85.633, -1, 0.43], [138.738, 101.527, 75.605, 1, 0.43], [125.604, 118.731, 57.379, -1, 0.43], [127.622, 125.11, 60.986, -1, 0.43], [135.424, 113.691, 81.569, -1, 0.43], [136.328, 118.861, 81.085, 1, 0.43], [137.322, 125.665, 67.455, -1, 0.43]], "protein~E": [[88.814, 120.563, 74.489, -1, 0.43], [76.525, 123.811, 86.28, 1, 0.43], [88.216, 119.429, 91.045, 1, 0.43], [88.496, 137.123, 78.222, 1, 0.43], [77.549, 135.283, 64.918, -1, 0.43], [84.084, 140.686, 72.619, 1, 0.43], [90.256, 138.108, 76.128, -1, 0.43], [95.978, 142.971, 80.485, -1, 0.43], [98.764, 136.982, 88.502, 1, 0.43], [87.411, 137.023, 84.062, 1, 0.43], [100.309, 117.335, 81.465, 1, 0.43], [95.613, 112.62, 88.695, -1, 0.43], [102.128, 115.301, 85.522, -1, 0.43], [91.114, 111.246, 91.039, 1, 0.43], [86.8, 140.068, 84.115, 1, 0.43], [85.883, 140.208, 81.557, -1, 0.43], [84.1, 134.989, 83.201, -1, 0.43], [100.752, 116.635, 70.279, 1, 0.43], [101.488, 118.435, 68.019, -1, 0.43], [98.222, 143.828, 77.983, -1, 0.43], [90.8, 135.486, 43.788, -1, 0.43], [97.153, 147.661, 60.351, 1, 0.43], [109.888, 144.387, 72.616, 1, 0.43], [86.551, 120.808, 55.276, 1, 0.43], [110.197, 124.716, 65.61, 1, 0.43], [104.973, 123.56, 47.927, -1, 0.43], [95.235, 120.979, 50.653, 1, 0.43], [92.611, 121.498, 42.227, 1, 0.43], [91.084, 119.844, 49.073, -1, 0.43], [88.414, 118.176, 52.055, -1, 0.43], [93.633, 125.229, 50.371, -1, 0.43], [105.462, 141.824, 75.72, -1, 0.43], [83.378, 131.94, 57.416, 1, 0.43], [82.429, 137.845, 50.546, -1, 0.43], [82.374, 133.075, 45.701, -1, 0.43]], "protein~Q": [[104.634, 108.184, 123.724, 1, 0.43]], "protein~F": [[122.639, 121.258, 161.394, -1, 0.43], [112.033, 122.188, 163.132, 1, 0.43], [106.938, 123.002, 159.026, 1, 0.43], [110.256, 127.056, 149.332, -1, 0.43], [107.436, 116.539, 157.063, -1, 0.43]], "protein~M": [[87.909, 130.187, 141.105, 1, 0.43], [92.536, 134.074, 144.59, 1, 0.43], [98.728, 132.758, 149.009, 1, 0.43], [102.483, 114.227, 135.246, -1, 0.43], [101.251, 119.215, 107.592, 1, 0.43], [101.695, 109.789, 122.118, -1, 0.43], [112.14, 123.312, 143.241, -1, 0.43], [108.643, 116.197, 145.425, 1, 0.43], [127.564, 129.606, 144.776, 1, 0.43], [122.634, 132.981, 145.341, -1, 0.43], [112.788, 123.517, 146.506, 1, 0.43], [114.933, 138.36, 135.354, 1, 0.43], [105.161, 134.555, 138.234, 1, 0.43], [105.305, 106.439, 102.402, 1, 0.43], [103.473, 102.562, 108.126, 1, 0.43], [100.969, 103.192, 109.174, -1, 0.43], [110.576, 103.315, 111.92, -1, 0.43], [111.469, 101.715, 115.032, 1, 0.43], [124.079, 117.877, 155.714, 1, 0.43], [122.258, 106.215, 153.705, 1, 0.43], [122.096, 118.899, 167.497, 1, 0.43], [110.77, 103.389, 170.68, 1, 0.43], [106.555, 111.536, 164.467, -1, 0.43], [114.892, 117.009, 167.288, 1, 0.43], [116.81, 107.674, 165.034, -1, 0.43], [105.888, 109.708, 160.342, 1, 0.43], [113.035, 102.198, 161.845, 1, 0.43], [106.991, 113.661, 156.556, 1, 0.43], [106.457, 103.501, 155.34, 1, 0.43], [105.845, 97.061, 116.898, 1, 0.43], [99.69, 91.806, 114.228, -1, 0.43], [103.661, 119.803, 147.587, -1, 0.43], [103.004, 114.27, 154.892, -1, 0.43], [101.355, 112.255, 153.347, 1, 0.43], [102.672, 123.298, 157.559, 1, 0.43], [96.761, 117.229, 160.774, 1, 0.43], [95.464, 125.479, 157.025, -1, 0.43]]}}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+function orienterSelonSesAxes(root, garder = () => true, coteDeLaCavite = null) {
+  root.updateMatrixWorld(true);
+  let total = 0;
+  root.traverse(o => { if (o.isMesh && garder(o) && o.geometry.attributes.position) total += o.geometry.attributes.position.count; });
+  const pas = Math.max(1, Math.floor(total / 200000));
+  const p = new THREE.Vector3(), m = new THREE.Vector3(), s = [0, 0, 0, 0, 0, 0];
+  let n = 0;
+  root.traverse(o => {
+    const pos = o.isMesh && garder(o) && o.geometry.attributes.position;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i += pas) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      m.add(p); n++;
+      s[0] += p.x * p.x; s[1] += p.y * p.y; s[2] += p.z * p.z;
+      s[3] += p.x * p.y; s[4] += p.x * p.z; s[5] += p.y * p.z;
+    }
+  });
+  if (n < 3) return;
+  m.divideScalar(n);
+  const C = new THREE.Matrix3().set(
+    s[0] / n - m.x * m.x, s[3] / n - m.x * m.y, s[4] / n - m.x * m.z,
+    s[3] / n - m.x * m.y, s[1] / n - m.y * m.y, s[5] / n - m.y * m.z,
+    s[4] / n - m.x * m.z, s[5] / n - m.y * m.z, s[2] / n - m.z * m.z);
+  const trace = C.elements[0] + C.elements[4] + C.elements[8];
+  if (!(trace > 0)) return;
+  const puissance = (M, v) => { for (let k = 0; k < 100; k++) v.applyMatrix3(M).normalize(); return v; };
+  const signeFixe = v => {
+    const a = [v.x, v.y, v.z], i = a.map(Math.abs).indexOf(Math.max(...a.map(Math.abs)));
+    return a[i] < 0 ? v.negate() : v;
+  };
+  const long = signeFixe(puissance(C, new THREE.Vector3(1, 0.7, 0.3).normalize()));
+  // le plus court : le plus long de (trace·I − C), dont les valeurs propres sont trace − λ
+  const D = C.clone().multiplyScalar(-1);
+  D.elements[0] += trace; D.elements[4] += trace; D.elements[8] += trace;
+  const court = puissance(D, new THREE.Vector3(0.3, 0.7, 1).normalize());
+  signeFixe(court.sub(long.clone().multiplyScalar(court.dot(long))).normalize());
+  if (coteDeLaCavite && court.dot(coteDeLaCavite) < 0) court.negate();
+  const moyen = new THREE.Vector3().crossVectors(long, court);      // X = Y × Z
+  const base = new THREE.Matrix4().makeBasis(moyen, long, court);   // X→moyen, Y→long, Z→court
+  root.quaternion.premultiply(new THREE.Quaternion().setFromRotationMatrix(base).invert());
+  root.updateMatrixWorld(true);
+}
+function lisserCeQuiNAPasDeNormales(root) {
+  root.traverse(o => {
+    if (!o.isMesh || o.geometry.attributes.normal) return;
+    o.geometry.computeVertexNormals();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (m && m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
+    });
+  });
+}
+function nomBrut(o, gltf) {
+  const parser = gltf && gltf.parser;
+  if (!parser || !parser.associations || !parser.json) return null;
+  let assoc = parser.associations.get(o);
+  if (assoc && typeof assoc.nodes !== 'number' && typeof assoc.primitives === 'number' && o.parent) {
+    const groupe = parser.associations.get(o.parent);
+    if (groupe && groupe.meshes === assoc.meshes) assoc = groupe;
+  }
+  if (!assoc || typeof assoc.nodes !== 'number') return null;
+  const noeud = parser.json.nodes[assoc.nodes];
+  return noeud && typeof noeud.name === 'string' ? noeud.name : null;
+}
+// Le GLSL de chaque genre : ses déclarations, la position du sommet (dans le repère de la vue),
+// et l'impact du rayon de vue (l'œil à l'origine, direction impDir) — impPoint, impNormale.
+// En ASCII seulement : c'est du source de shader.
+//  - sphère : le carré, perpendiculaire au regard, est posé DEVANT elle, à r de son centre ; la
+//    silhouette y tient dans un cercle de rayon r·√((d−r)/(d+r)) ≤ r ;
+//  - tige : la boîte ±r autour de l'axe, d'un bout à l'autre. Le cylindre d'axe c = B − A est à
+//    la distance r du rayon O + t·D quand k2·t² + 2·k1·t + k0 = 0 ; s = c·(P − A) situe
+//    l'impact le long de l'axe (0 en A, c·c en B) ; hors de [0, c·c], c'est le bout plat qui
+//    compte, s'il est touché à moins de r de l'axe.
+const IMPOSTEURS = {
+  spheres: {
+    sommet: `attribute vec2 coin;
+attribute float rayon;
+varying vec3 vCentre;
+varying float vRayon;`,
+    projection: `vCentre = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+vec3 impVersOeil = normalize( - vCentre );
+vec3 impHaut = abs( impVersOeil.y ) < 0.99 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 );
+vec3 impCote = normalize( cross( impHaut, impVersOeil ) );
+vec3 impDessus = cross( impVersOeil, impCote );
+vec4 mvPosition = vec4( vCentre + ( impVersOeil + impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vCentre;
+varying float vRayon;`,
+    impact: `float impB = dot( impDir, vCentre );
+float impDisc = impB * impB - dot( vCentre, vCentre ) + vRayon * vRayon;
+if ( impDisc < 0.0 ) discard;
+vec3 impPoint = impDir * ( impB - sqrt( impDisc ) );
+vec3 impNormale = ( impPoint - vCentre ) / vRayon;`,
+  },
+  batons: {
+    sommet: `attribute vec3 coin;
+attribute vec3 fin;
+attribute float rayon;
+varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    projection: `vDebut = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;
+vFin = ( modelViewMatrix * vec4( fin, 1.0 ) ).xyz;
+vRayon = rayon * length( modelViewMatrix[ 0 ].xyz );
+float impLongueur = max( length( vFin - vDebut ), 1e-6 );
+vec3 impAxe = ( vFin - vDebut ) / impLongueur;
+vec3 impCote = cross( impAxe, normalize( - ( vDebut + vFin ) ) );
+impCote = length( impCote ) > 1e-4 ? normalize( impCote )
+  : normalize( cross( impAxe, abs( impAxe.x ) < 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ) ) );
+vec3 impDessus = cross( impAxe, impCote );
+vec4 mvPosition = vec4( vDebut + impAxe * ( coin.z * impLongueur ) + ( impCote * coin.x + impDessus * coin.y ) * vRayon, 1.0 );
+gl_Position = projectionMatrix * mvPosition;`,
+    fragment: `varying vec3 vDebut;
+varying vec3 vFin;
+varying float vRayon;`,
+    impact: `vec3 impC = vFin - vDebut;
+vec3 impOA = - vDebut;
+float impCC = dot( impC, impC );
+float impCD = dot( impC, impDir );
+float impCO = dot( impC, impOA );
+float impK2 = impCC - impCD * impCD;
+float impK1 = impCC * dot( impOA, impDir ) - impCO * impCD;
+float impK0 = impCC * dot( impOA, impOA ) - impCO * impCO - vRayon * vRayon * impCC;
+float impH = impK1 * impK1 - impK2 * impK0;
+if ( impH < 0.0 ) discard;
+impH = sqrt( impH );
+float impT = ( - impK1 - impH ) / impK2;
+float impS = impCO + impT * impCD;
+vec3 impNormale;
+if ( impS > 0.0 && impS < impCC ) {
+  impNormale = ( impOA + impT * impDir - impC * ( impS / impCC ) ) / vRayon;
+} else {
+  impT = ( ( impS < 0.0 ? 0.0 : impCC ) - impCO ) / impCD;
+  if ( abs( impK1 + impK2 * impT ) >= impH ) discard;
+  impNormale = impC * sign( impS ) / sqrt( impCC );
+}
+vec3 impPoint = impDir * impT;`,
+  },
+};
+
+const CARRE = { coins: [-1, -1, 1, -1, 1, 1, -1, 1], taille: 2, indices: [0, 1, 2, 0, 2, 3] };
+const BOITE = {
+  coins: [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1], taille: 3,
+  indices: [0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4,
+            2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6],
+};
+
+// Le métal et la rugosité de la matière glTF de la primitive `o` (1 et 1 quand elle ne les dit
+// pas, la règle de glTF), relus dans le JSON : le chargeur ne les garde pas sur un point ou
+// un trait.
+function matiereDeLaPrimitive(o, gltf) {
+  const parser = gltf && gltf.parser, json = parser && parser.json;
+  const lien = parser && parser.associations && parser.associations.get(o);
+  const maillage = lien && json && json.meshes && json.meshes[lien.meshes];
+  const primitive = maillage && maillage.primitives[lien.primitives];
+  const matiere = primitive && typeof primitive.material === 'number' && json.materials
+    ? json.materials[primitive.material] : null;
+  const pbr = (matiere && matiere.pbrMetallicRoughness) || {};
+  return { metalness: typeof pbr.metallicFactor === 'number' ? pbr.metallicFactor : 1,
+           roughness: typeof pbr.roughnessFactor === 'number' ? pbr.roughnessFactor : 1 };
+}
+
+function materiauDesImposteurs(genre, matiere) {
+  const s = IMPOSTEURS[genre];
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: matiere.metalness,
+                                             roughness: matiere.roughness });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + s.sommet)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 0.0, 1.0 );')
+      .replace('#include <project_vertex>', s.projection);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform mat4 projectionMatrix;\n' + s.fragment)
+      .replace('#include <clipping_planes_fragment>',
+        'vec3 impDir = normalize( - vViewPosition );\n' + s.impact
+        + '\nvec4 impClip = projectionMatrix * vec4( impPoint, 1.0 );'
+        + '\ngl_FragDepth = 0.5 * impClip.z / impClip.w + 0.5;'
+        + '\nvec3 vViewPosition = - impPoint;'
+        + '\n#include <clipping_planes_fragment>')
+      .replace('#include <normal_fragment_begin>',
+        'float faceDirection = 1.0;\nvec3 normal = normalize( impNormale );\nvec3 nonPerturbedNormal = normal;');
+  };
+  m.customProgramCacheKey = () => 'feschlab3d-imposteurs-' + genre;
+  return m;
+}
+
+// Les sommets d'un attribut du GLB, à plat (un attribut entrelacé est recopié).
+function aPlat(a) { return a.isInterleavedBufferAttribute ? a.clone() : a; }
+
+function geometrieDesImposteurs(source, genre) {
+  const g = new THREE.InstancedBufferGeometry();
+  const forme = genre === 'spheres' ? CARRE : BOITE;
+  g.setIndex(forme.indices);
+  g.setAttribute('coin', new THREE.Float32BufferAttribute(forme.coins, forme.taille));
+  const pos = aPlat(source.attributes.position), col = aPlat(source.attributes.color),
+    ray = aPlat(source.attributes._radius);
+  if (genre === 'spheres') {
+    g.setAttribute('position', new THREE.InstancedBufferAttribute(pos.array, 3));
+    g.setAttribute('color', new THREE.InstancedBufferAttribute(col.array, col.itemSize, col.normalized));
+    g.setAttribute('rayon', new THREE.InstancedBufferAttribute(ray.array, 1));
+    g.instanceCount = pos.count;
+  } else {
+    // Deux sommets par tige : chaque tableau devient une instance par PAIRE de sommets.
+    const bouts = new THREE.InstancedInterleavedBuffer(pos.array, 6, 1);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(bouts, 3, 0));
+    g.setAttribute('fin', new THREE.InterleavedBufferAttribute(bouts, 3, 3));
+    g.setAttribute('color', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(col.array, 2 * col.itemSize, 1), col.itemSize, 0, col.normalized));
+    g.setAttribute('rayon', new THREE.InterleavedBufferAttribute(
+      new THREE.InstancedInterleavedBuffer(ray.array, 2, 1), 1, 0));
+    g.instanceCount = pos.count / 2;
+  }
+  // Les bornes du GLB (min/max de POSITION, tous les sommets), élargies du plus grand rayon.
+  let marge = 0;
+  for (let i = 0; i < ray.count; i++) marge = Math.max(marge, ray.getX(i));
+  if (!source.boundingBox) source.computeBoundingBox();
+  if (!source.boundingSphere) source.computeBoundingSphere();
+  g.boundingBox = source.boundingBox.clone().expandByScalar(marge);
+  g.boundingSphere = source.boundingSphere.clone();
+  g.boundingSphere.radius += marge;
+  return g;
+}
+
+// Chaque primitive marquée devient son imposteur, à la même place de la scène et sous la même
+// association du chargeur (`nomBrut` le range dans son calque comme le maillé). Rend le nombre
+// de primitives remplacées.
+function poserLesImposteurs(root, gltf) {
+  const marquees = [];
+  root.traverse(o => {
+    const marque = o.geometry && o.geometry.userData && o.geometry.userData.feschlab3d;
+    const genre = marque && marque.imposteurs;
+    if ((o.isPoints && genre === 'spheres') || (o.isLineSegments && genre === 'batons')) marquees.push([o, genre]);
+  });
+  const materiaux = {};
+  for (const [o, genre] of marquees) {
+    const matiere = matiereDeLaPrimitive(o, gltf);
+    const cle = genre + ':' + matiere.metalness + ':' + matiere.roughness;
+    materiaux[cle] = materiaux[cle] || materiauDesImposteurs(genre, matiere);
+    const m = new THREE.Mesh(geometrieDesImposteurs(o.geometry, genre), materiaux[cle]);
+    m.name = o.name;
+    m.userData = o.userData;
+    m.visible = o.visible;
+    m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
+    const lien = gltf && gltf.parser && gltf.parser.associations && gltf.parser.associations.get(o);
+    if (lien) gltf.parser.associations.set(m, lien);
+    const parent = o.parent;
+    parent.remove(o);
+    parent.add(m);
+    o.geometry.dispose();
+  }
+  return marquees.length;
+}
+const TAILLE_DU_SIGNE = 0.8;                    // Å : le diamètre du rond
+const AVANCE_DU_SIGNE = 1.5;                    // Å : vers l'œil, devant les atomes liés au sien
+const COULEUR_DU_SIGNE = { positif: '#1547c0', negatif: '#c01818' };
+
+// Le rond et son signe. Les barres sont dessinées, pas écrites : centrées quelle que soit la police.
+function matiereDuSigne(q) {
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = 128;
+  const c = toile.getContext('2d'), couleur = q > 0 ? COULEUR_DU_SIGNE.positif : COULEUR_DU_SIGNE.negatif;
+  c.fillStyle = '#ffffff'; c.strokeStyle = couleur; c.lineWidth = 12;
+  c.beginPath(); c.arc(64, 64, 57, 0, 2 * Math.PI); c.fill(); c.stroke();
+  c.fillStyle = couleur;
+  const seul = Math.abs(q) === 1, x = seul ? 64 : 88, bras = seul ? 32 : 19, demi = seul ? 8 : 6;
+  c.fillRect(x - bras, 64 - demi, 2 * bras, 2 * demi);
+  if (q > 0) c.fillRect(x - demi, 64 - bras, 2 * demi, 2 * bras);
+  if (!seul) {
+    c.font = '700 72px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(Math.abs(q)), 42, 68);
+  }
+  const carte = new THREE.CanvasTexture(toile);
+  carte.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.PointsMaterial({ map: carte, alphaTest: 0.5, toneMapped: false,
+    size: TAILLE_DU_SIGNE / Math.tan(camera.fov * Math.PI / 360) });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'attribute float rayon;\n' + shader.vertexShader
+      .replace('#include <project_vertex>', '#include <project_vertex>\n'
+        + 'mvPosition.xyz += vec3( vec2( 0.7071 * ( rayon + ' + (TAILLE_DU_SIGNE / 2).toFixed(3) + ' ) ), '
+        + AVANCE_DU_SIGNE.toFixed(3) + ' );\n'
+        + 'gl_Position = projectionMatrix * mvPosition;');
+  };
+  m.customProgramCacheKey = () => 'feschlab3d-charges';
+  return m;
+}
+
+// { calque: [Points, …] } — `charges` : { calque: [[x, y, z, charge, rayon de la bille], …] }, celles du sidecar.
+// Une charge illisible n'est pas dessinée. Les signes sont posés sous `racine`, dont ils suivent l'orientation.
+function poserLesCharges(racine, charges) {
+  const poses = Object.create(null), matieres = new Map();
+  for (const calque of Object.keys(charges || {})) {
+    const parCharge = new Map();
+    for (const e of charges[calque]) {
+      if (!Array.isArray(e) || e.length !== 5 || !e.every(Number.isFinite)
+          || !e[3] || !Number.isInteger(e[3])) continue;
+      if (!parCharge.has(e[3])) parCharge.set(e[3], []);
+      parCharge.get(e[3]).push(e);
+    }
+    if (!parCharge.size) continue;
+    poses[calque] = [...parCharge].map(([q, liste]) => {
+      if (!matieres.has(q)) matieres.set(q, matiereDuSigne(q));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(liste.flatMap(e => e.slice(0, 3)), 3));
+      g.setAttribute('rayon', new THREE.Float32BufferAttribute(liste.map(e => e[4]), 1));
+      const signes = new THREE.Points(g, matieres.get(q));
+      racine.add(signes);
+      return signes;
+    });
+  }
+  return poses;
+}
+
+// L'adresse du modèle et son sidecar viennent du bloc de données : des DONNÉES, jamais du code.
+// Lues SANS HÉRITAGE (`_en_bloc_de_donnees`) : chaque objet du bloc est sans prototype, si bien
+// qu'une clé venue des données — « constructor », « __proto__ » — n'y lit jamais Object.prototype.
+const DONNEES = JSON.parse(document.getElementById('donnees').textContent, (cle, v) =>
+  (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign(Object.create(null), v) : v);
+const SPEC = DONNEES.spec;
+const FAM_FR = { __proto__: null, protein:'Protéine', rna:'ARN', dna:'ADN', sugar:'Glycane',
+  ligand:'Ligand', cofactor:'Cofacteur', ion:'Ion', lipid:'Lipide', other:'Autre' };
+const REP_FR = { __proto__: null, cartoon:'Ruban', bs:'Ball-and-stick', surf:'Surface colorée', esp:'Surface électrostatique' };
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.LinearToneMapping;
+renderer.toneMappingExposure = 1.25;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8c8c8c);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd0d0d0, 0.95));
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 100000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('draco/');            // servi par la page ; chargé pour un modèle Draco seulement
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+// --- état ---
+const meshes = [];                       // {o, rep, group}
+// Chaque table indexée par une donnée (un nom du GLB, une clé ou une famille du sidecar) est
+// SANS HÉRITAGE, comme les données elles-mêmes : `fams['__proto__']` ou `byGroup['toString']`
+// n'existent que si on les y a posés. *Jusqu'au 07/12, une famille « __proto__ » trouvait
+// Object.prototype, son `.push` n'existait pas, et le panneau des chaînes ne se bâtissait jamais.*
+const byGroup = Object.create(null);     // group -> [meshes]
+const surfaceMaterials = new Set();
+// STRUCTURE (ruban XOR ball-and-stick XOR rien) et SURFACES (à part, surf XOR esp) : deux
+// familles indépendantes. On peut donc voir le ruban seul, ou le ruban + une surface, etc.
+let structMode = 'none';                 // 'none' | 'cartoon' | 'bs'
+let surfaceMode = 'surf';                // 'none' | 'surf' | 'esp'
+const chainEnabled = Object.create(null); // group -> bool
+let fitState = null;
+
+// `{rep, group, partenaire}` — `model.parse_node_name` et `model.partenaire_du_noeud` du
+// visualiseur, sur le nom du FICHIER (`nomBrut`). Le suffixe de duplication (`.001`) tombe du
+// calque comme du partenaire. Le PARTENAIRE est le second calque qu'un nœud nomme après son
+// `__` : une liaison au métal entre deux calques, `bs~protein~B__ion~A`, est du ball-and-stick
+// de `protein~B` qui ne se montre que si `ion~A` montre ses atomes (JP, 12/12) ; une liaison
+// covalente entre deux calques, `bs~protein~L__protein~H` (le pont disulfure d'une thrombine),
+// de même. Les suffixes anonymes (`__g0`, `__e3`, `__b03`) n'ont pas de `~` ; un nœud hors
+// schéma est rejeté.
+function parseName(name) {
+  const s = String(name);
+  const us = s.lastIndexOf('__');
+  const base = (us >= 0 ? s.slice(0, us) : s).replace(/\.\d+$/, '');
+  const t = base.split('~');
+  if (t.length < 3) return null;
+  const suffixe = us >= 0 ? s.slice(us + 2).replace(/\.\d+$/, '') : '';
+  const jetons = suffixe.split('~');
+  const partenaire = (jetons.length === 2 && jetons[0] && jetons[1]) ? suffixe : null;
+  return { rep: t[0], group: t[1] + '~' + t[2], partenaire };
+}
+
+// Un maillage du GLB rangé dans son calque, avec son partenaire — d'après `nom`, le nom du
+// FICHIER (`nomBrut`). Un maillage qu'on ne sait pas nommer, ou hors schéma, n'est rangé nulle
+// part : il reste visible, comme un nœud brut au Viewer.
+function ranger(o, nom) {
+  const p = nom === null ? null : parseName(nom);
+  if (!p) return;
+  const rec = { o, rep: p.rep, group: p.group, partenaire: p.partenaire };
+  meshes.push(rec);
+  (byGroup[p.group] = byGroup[p.group] || []).push(rec);
+  if (chainEnabled[p.group] === undefined) chainEnabled[p.group] = true;
+  if (p.rep === 'surf' || p.rep === 'esp') {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(mm => mm && surfaceMaterials.add(mm));
+  }
+}
+
+function fit(root) {
+  const box = new THREE.Box3().setFromObject(root, true);   // sommet par sommet : le modèle est tourné
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 1e-3);
+  const dist = radius / Math.sin((camera.fov * Math.PI / 180) / 2) * 1.15;
+  controls.target.copy(center);
+  camera.position.set(center.x, center.y, center.z + dist);
+  camera.near = dist / 200; camera.far = dist * 20; camera.updateProjectionMatrix();
+  controls.update();
+  fitState = { center: center.clone(), dist };
+}
+
+// --- INTERACTIONS : une TROISIÈME famille, indépendante de STRUCTURE et de SURFACES ---
+//
+// 🔴 CE QUI ÉTAIT ÉCRIT ICI, ET CE QUE ÇA COÛTAIT (fermé le 17/09/2026).
+// Depuis que le chemin modulaire pose les liaisons hydrogène d'appariement d'un brin
+// d'acide nucléique, un `*_modular.glb` d'ADN porte un nœud `as~inter{type}~0`. Cette
+// page le CHARGEAIT (il passe `parseName` : rep « as », calque « interhbond~0 ») puis le
+// laissait INVISIBLE POUR TOUJOURS — la chaîne de `applyVisibility` finissait en
+// `: false`. Il n'apparaissait ni dans `SPEC.reps` ni dans `SPEC.chains` : pas un calque
+// fantôme, une couche MUETTE, chargée à chaque visite et jamais montrable.
+//
+// **Les données étaient déjà là.** Le sidecar modulaire porte `interactions`,
+// `interaction_counts` et `interaction_style` depuis que la fonction
+// `interaction_sidecar_fields` existe (`bridge/active_site_web.py`) — le gabarit du SITE
+// ACTIF les lit, celui-ci les ignorait. *La couche, ses couleurs et ses comptes voyageaient
+// jusqu'à la page ; seule la case manquait.*
+//
+// ⚠ ET LA LISTE DES CASES SE CONSTRUIT SUR LE GLB, PAS SUR LE STYLE. *Bâtir sur
+// `SPEC.interaction_style` rendrait muette toute couche d'un type que le style ne décrit
+// pas — un sidecar plus ancien, un type ajouté en amont : exactement le défaut qu'on
+// ferme, réinstallé un étage plus haut.* **Une couche présente dans le modèle reçoit sa
+// case, même quand on ne sait la nommer que par sa propre clé.**
+const INTER_REP = 'as';                  // la rep des nœuds `as~inter{type}~0`
+const interOn = Object.create(null);     // type d'interaction -> bool
+
+function interTypeOf(group) {
+  const m = /^inter(.+?)~/.exec(String(group));
+  return m ? m[1] : null;
+}
+
+// 🔴 LA RÈGLE EST DE CHIMIE, ET C'EST JP QUI L'A DITE DEVANT L'ÉCRAN (15/09).
+// « elles ne doivent apparaître qu'en ball and stick, pas en ruban […] l'affichage est
+// moche. » **Et la raison n'est pas le goût : une liaison hydrogène relie deux ATOMES, et
+// le ruban n'en montre aucun** — il trace le squelette du polymère, les bases n'y figurent
+// pas. Des tirets partant d'atomes invisibles pour rejoindre d'autres atomes invisibles
+// flottent à côté d'un tube.
+// *Le visualiseur Qt porte cette condition depuis ce jour-là* (aujourd'hui `model.
+// du_ball_and_stick_est_montre`) ; **la page web ne l'avait pas, et l'y avoir oubliée
+// aurait rouvert sur le web le défaut fermé sur le bureau.**
+// ⚠ Elle ne suit toujours PAS les chaînes — la couche en relie deux, elle n'appartient à
+// aucune : `interhbond~0` n'est dans aucune case de chaîne, donc `chainEnabled` le laisse
+// à `true`. C'est la même décision que côté Qt, écrite là-bas dans `ne_couvre_pas`.
+// 🔴 ET C'EST UN POLYMÈRE QUI DOIT MONTRER SES ATOMES (JP, 09/12 — `model.FAMILLES_POLYMERES`,
+// reconnu à sa famille, premier mot de la clé du calque) : un ligand resté en billes sous un ADN
+// en ruban n'allume pas les tirets. *Cette page lisait le seul bouton « ball-and-stick ».*
+const FAMILLES_POLYMERES = new Set(['protein', 'dna', 'rna']);
+function duBallAndStickEstMontre() {
+  return Object.keys(byGroup).some(g => FAMILLES_POLYMERES.has(g.split('~')[0])
+    && calqueMontreSesAtomes(g));
+}
+
+// La représentation de STRUCTURE que montre un calque — le `chain_rep` du visualiseur, que son
+// bouton d'ensemble écrit par `model.rep_d_ensemble_du_calque` : celle du bouton si le calque la
+// possède, sinon la sienne par défaut (`rep_par_defaut_du_calque` : le ruban, sinon les
+// billes) ; « aucune » éteint tout. **Aucun calque ne disparaît parce qu'on lui demande ce qu'il
+// n'a pas** : le ligand 0G7 de 1HUT garde ses billes en ruban (JP, 14/10), et une chaîne dont le
+// ball-and-stick a échoué garde son ruban en « Ball-and-stick » — la page l'effaçait, le Viewer
+// le lui laissait (relecture du 12/12).
+function structureDuCalque(group) {
+  const possede = rep => (byGroup[group] || []).some(x => x.rep === rep);
+  if (structMode === 'none' || possede(structMode)) return structMode;
+  return possede('cartoon') ? 'cartoon' : possede('bs') ? 'bs' : 'none';
+}
+
+// Ce calque montre-t-il ses ATOMES ? — `model.calque_montre_ses_atomes` : un maillage `bs`, la
+// structure en `bs`, la case cochée. Une définition, deux lecteurs : la couche d'interaction et
+// le partenaire d'une liaison entre deux calques.
+function calqueMontreSesAtomes(group) {
+  return (byGroup[group] || []).some(x => x.rep === 'bs') && structureDuCalque(group) === 'bs'
+    && chainEnabled[group] !== false;
+}
+
+// `model.partenaire_montre` : sans partenaire, ou pour un partenaire absent du modèle, rien
+// n'est caché.
+function partenaireMontre(partenaire) {
+  return partenaire == null || !byGroup[partenaire] || calqueMontreSesAtomes(partenaire);
+}
+
+let charges = Object.create(null);        // group -> les signes de ses charges (`poserLesCharges`)
+let chargesOn = true;                     // la case « Charges formelles »
+
+function applyVisibility() {
+  const atomes = duBallAndStickEstMontre();   // calculé UNE fois par passe
+  for (const m of meshes) {
+    const rep = m.rep;
+    const repOn = (rep === 'cartoon' || rep === 'bs') ? (rep === structureDuCalque(m.group))
+      : (rep === 'surf') ? (surfaceMode === 'surf')
+      : (rep === 'esp') ? (surfaceMode === 'esp')
+      : (rep === INTER_REP) ? (interOn[interTypeOf(m.group)] === true && atomes) : false;
+    // Une liaison entre deux calques — au métal, covalente — suit le sien ET ne se montre que si
+    // le calque qu'elle nomme montre ses atomes (JP, 12/12).
+    m.o.visible = repOn && (chainEnabled[m.group] !== false) && partenaireMontre(m.partenaire);
+  }
+  // Un signe se montre avec les ATOMES de son calque : en ruban, il n'aurait rien à désigner.
+  for (const g of Object.keys(charges))
+    for (const s of charges[g]) s.visible = chargesOn && calqueMontreSesAtomes(g);
+}
+
+// La case « Charges formelles », cochée — posée seulement quand le modèle en porte.
+function buildCharges() {
+  if (!Object.keys(charges).length) return;
+  document.getElementById('chargesSec').hidden = false;
+  const row = document.createElement('label'); row.className = 'chain';
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'charges'; cb.checked = true;
+  cb.addEventListener('change', () => { chargesOn = cb.checked; applyVisibility(); });
+  row.appendChild(cb);
+  row.appendChild(document.createTextNode(' Charges formelles'));
+  document.getElementById('chargesIci').appendChild(row);
+}
+
+function buildInteractions() {
+  const style = SPEC.interaction_style || {};
+  const counts = SPEC.interaction_counts || {};
+  const inter = SPEC.interactions || [];
+  // Les types RÉELLEMENT présents dans le modèle, dans l'ordre du style quand il les
+  // connaît, puis les inconnus — pour que l'ordre des cases soit stable d'un modèle à
+  // l'autre et n'épouse pas l'ordre des nœuds du GLB.
+  const presents = [];
+  for (const g of Object.keys(byGroup)) {
+    const t = interTypeOf(g);
+    if (t && presents.indexOf(t) < 0) presents.push(t);
+  }
+  if (!presents.length) return;
+  const connus = Object.keys(style).filter(t => presents.indexOf(t) >= 0);
+  const ordre = connus.concat(presents.filter(t => connus.indexOf(t) < 0).sort());
+
+  document.getElementById('interSec').hidden = false;
+  const box = document.getElementById('interactions');
+  // La condition, écrite une fois sous le titre plutôt que devinée case par case. *Sans
+  // elle, l'élève en ruban coche et ne voit rien apparaître : l'interface lui enseignerait
+  // que la case est cassée, là où c'est le ruban qui ne montre pas d'atomes.*
+  const note = document.createElement('div');
+  note.className = 'interhint';
+  note.textContent = 'Visibles en ball-and-stick : une liaison relie deux atomes, '
+    + 'et le ruban ne montre aucun atome.';
+  box.appendChild(note);
+  ordre.forEach(type => {
+    const st = style[type] || {};
+    // Le compte : celui du sidecar s'il l'a écrit, sinon recompté sur la liste, sinon
+    // AUCUN. *Écrire « (0) » quand personne n'a compté ferait lire un zéro à l'élève là
+    // où la vérité est « on ne l'a pas mesuré » — le défaut que
+    // `test_la_page_web_ne_confond_pas_zero_et_absence` garde sur la page du site actif.*
+    let n = Number.isFinite(counts[type]) ? counts[type]
+      : (inter.length ? inter.reduce((a, it) => a + (it.type === type ? 1 : 0), 0) : null);
+    interOn[type] = true;
+    const row = document.createElement('label'); row.className = 'chain';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.addEventListener('change', () => { interOn[type] = cb.checked; applyVisibility(); });
+    // `backgroundColor`, pas `background` : une couleur venue du sidecar reste une couleur —
+    // le raccourci `background` accepterait `url(…)`, et la page irait la chercher.
+    const sw = document.createElement('span'); sw.className = 'swatch';
+    sw.style.backgroundColor = st.color || '#cfc7bb';
+    row.appendChild(cb); row.appendChild(sw);
+    row.appendChild(document.createTextNode(
+      ' ' + (st.label || type) + (n === null ? '' : ' (' + n + ')')));
+    box.appendChild(row);
+  });
+}
+
+function setOpacity(v) {
+  // depthWrite TOUJOURS actif, même en translucide : chaque pixel ne garde QUE la
+  // nappe la plus proche à l'opacité voulue → opacité UNIFORME, indépendante de
+  // l'angle de vue et du nombre de chaînes recouvertes. Sans ça (depthWrite off),
+  // le blending accumule toutes les nappes traversées : la face regardée de front
+  // paraît quasi transparente, les bords/recouvrements paraissent denses, et « le
+  // voile revient » quand on tourne (effet bulle de savon, non naturel).
+  // Le ball-and-stick reste visible AU TRAVERS : il est opaque, donc dessiné à la
+  // passe opaque AVANT la surface, qui se blende par-dessus.
+  // DoubleSide : évite qu'un enroulement inversé rende une chaîne invisible.
+  surfaceMaterials.forEach(mat => {
+    mat.transparent = v < 0.999;
+    mat.opacity = v;
+    mat.depthWrite = true;
+    mat.side = THREE.DoubleSide;
+    mat.needsUpdate = true;
+  });
+}
+
+loader.load(DONNEES.modele, (gltf) => {
+  const root = gltf.scene;
+  scene.add(root);
+  lisserCeQuiNAPasDeNormales(root);
+  poserLesImposteurs(root, gltf);
+  orienterSelonSesAxes(root);
+  root.traverse(o => { if (o.isMesh) ranger(o, nomBrut(o, gltf)); });
+  fit(root);
+  charges = poserLesCharges(root, SPEC.charges);          // après le cadrage, qui est celui des atomes
+  buildReps();
+  buildCharges();
+  buildInteractions();
+  buildChains();
+  setOpacity(document.getElementById('opacity').value / 100);
+  applyVisibility();
+  document.getElementById('loading').remove();
+}, (xhr) => {
+  if (xhr && xhr.lengthComputable) {
+    const mb = (xhr.loaded / 1048576).toFixed(0), tot = (xhr.total / 1048576).toFixed(0);
+    document.getElementById('loading').textContent = `Chargement… ${mb}/${tot} Mo`;
+  }
+}, (err) => {
+  const el = document.getElementById('loading');
+  let d = err && (err.message || (err.target && ('HTTP ' + err.target.status)) || err.type);
+  el.textContent = 'Erreur de chargement : ' + (d || String(err));   // du texte, jamais du HTML
+});
+
+const STRUCT_REPS = new Set(['cartoon', 'bs']);   // STRUCTURE : une seule à la fois
+function buildReps() {
+  const present = new Set(SPEC.reps || []);
+  // ne montrer que les représentations réellement présentes ; ordre : ruban, ball-and-stick,
+  // puis les surfaces (à part).
+  const order = ['cartoon', 'bs', 'surf', 'esp'].filter(r => present.has(r));
+  const box = document.getElementById('reps');
+  if (!present.has('surf') && surfaceMode === 'surf') surfaceMode = present.has('esp') ? 'esp' : 'none';
+  // défaut de STRUCTURE : ruban si présent, sinon ball-and-stick, sinon rien. Si une structure
+  // existe, on n'allume PAS la surface d'emblée (sinon elle cache la structure — le piège connu).
+  if (present.has('cartoon')) structMode = 'cartoon';
+  else if (present.has('bs')) structMode = 'bs';
+  if (STRUCT_REPS.has(structMode) && surfaceMode === 'surf') surfaceMode = 'none';
+
+  const btns = {};
+  order.forEach(rep => {
+    const b = document.createElement('button');
+    b.className = 'repbtn';
+    b.textContent = REP_FR[rep] || rep;
+    b.addEventListener('click', () => {
+      if (STRUCT_REPS.has(rep)) structMode = (structMode === rep) ? 'none' : rep;   // ruban XOR bs
+      else surfaceMode = (surfaceMode === rep) ? 'none' : rep;                       // surf XOR esp
+      refreshRepBtns();
+      applyVisibility();
+    });
+    box.appendChild(b);
+    btns[rep] = b;
+  });
+  function refreshRepBtns() {
+    order.forEach(rep => {
+      const on = STRUCT_REPS.has(rep) ? (structMode === rep) : (surfaceMode === rep);
+      btns[rep].classList.toggle('on', on);
+    });
+  }
+  window.__refreshRepBtns = refreshRepBtns;
+  refreshRepBtns();
+}
+
+function buildChains() {
+  const wrap = document.getElementById('chainsWrap');
+  const chains = (SPEC.chains || []).filter(c => byGroup[c.key]);
+  const fams = Object.create(null);
+  chains.forEach(c => (fams[c.family] = fams[c.family] || []).push(c));
+  const boxes = Object.create(null);                      // group -> checkbox
+  Object.keys(fams).sort().forEach(fam => {
+    const famDiv = document.createElement('div'); famDiv.className = 'fam';
+    const head = document.createElement('div'); head.className = 'famhead';
+    const hc = document.createElement('input'); hc.type = 'checkbox'; hc.checked = true;
+    const title = document.createElement('span');
+    title.textContent = (FAM_FR[fam] || fam);
+    const cnt = document.createElement('span'); cnt.className = 'cnt';
+    cnt.textContent = ' (' + fams[fam].length + ')';
+    head.appendChild(hc); head.appendChild(title); head.appendChild(cnt);
+    hc.addEventListener('change', () => {
+      fams[fam].forEach(c => { chainEnabled[c.key] = hc.checked;
+        if (boxes[c.key]) boxes[c.key].checked = hc.checked; });
+      applyVisibility();
+    });
+    famDiv.appendChild(head);
+    fams[fam].sort((a, b) => String(a.chain).localeCompare(String(b.chain))).forEach(c => {
+      const row = document.createElement('label'); row.className = 'chain';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+      cb.addEventListener('change', () => { chainEnabled[c.key] = cb.checked; applyVisibility(); });
+      boxes[c.key] = cb;
+      row.appendChild(cb);
+      row.appendChild(document.createTextNode(' ' + (c.label || c.chain)));
+      famDiv.appendChild(row);
+    });
+    wrap.appendChild(famDiv);
+  });
+  window.__setAllChains = (on) => {
+    (SPEC.chains || []).forEach(c => { chainEnabled[c.key] = on;
+      if (boxes[c.key]) boxes[c.key].checked = on; });
+    document.querySelectorAll('.famhead input').forEach(x => x.checked = on);
+    applyVisibility();
+  };
+}
+
+document.getElementById('showAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(true));
+document.getElementById('hideAll').addEventListener('click', () => window.__setAllChains && window.__setAllChains(false));
+document.getElementById('rot').addEventListener('change', e => controls.autoRotate = e.target.checked);
+document.getElementById('speed').addEventListener('input', e => controls.autoRotateSpeed = e.target.value / 10);
+document.getElementById('opacity').addEventListener('input', e => setOpacity(e.target.value / 100));
+document.getElementById('reset').addEventListener('click', () => {
+  if (fitState) { controls.target.copy(fitState.center);
+    camera.position.set(fitState.center.x, fitState.center.y, fitState.center.z + fitState.dist);
+    controls.update(); }
+});
+addEventListener('resize', () => {
+  camera.aspect = stage.clientWidth / stage.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(stage.clientWidth, stage.clientHeight);
+});
+(function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>
